@@ -697,9 +697,13 @@ impl Inner {
                 let rate = footage.frame_rate;
                 let n = Self::frame_count(rate, footage.duration);
                 let i = Self::frame_index(rate, t, n, footage.loop_count);
-                // Middle of the frame in the file's own timing (robust to timestamp rounding).
+                // A quarter into the frame in the file's own timing: robust to sample times
+                // rounded to a coarse timescale (1/1000 s), and still inside the frame after the
+                // decoder rounds the request to the nearest unit of the file's timescale. (The
+                // middle of the frame rounded up to the next frame when the timescale is the
+                // frame rate, as in the MP4s EffectCraft and FilmCraft write.)
                 let native = footage.native_rate.unwrap_or(rate);
-                let mt = native.tick_of(i) + Tick(native.frame_duration().0 / 2);
+                let mt = native.tick_of(i) + Tick(native.frame_duration().0 / 4);
                 Loc { key: key(&footage.path, i), media_t: Some(mt), float }
             }
         }
